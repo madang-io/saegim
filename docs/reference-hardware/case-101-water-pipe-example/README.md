@@ -1,8 +1,8 @@
-# Reference hardware and first sample
+# Case 101: water pipe flow monitoring
 
 **Status** — Draft for discussion · **Date** 2026-12-09
 
-This note chooses the boards and sensors Saegim builds against first, and the sample application they serve. The sample is flow monitoring in water pipes: first a pressurized water supply line, then a sewer line. The library itself stays general. The sample exists to give the first components a real job, real sensor data and events worth sending over DORAN.
+This case is Saegim's first sample: flow monitoring in water pipes, first a pressurized water supply line, then a sewer line. It runs on the shared boards described in [the reference hardware overview](../README.md). The library itself stays general. The sample exists to give the first components a real job, real sensor data and events worth sending over DORAN.
 
 ## Why water pipes
 
@@ -39,23 +39,12 @@ A sewer pipe usually runs partly full under gravity. Flow is computed from the w
 
 Stage 2 reuses the microcontroller, the FPGA and the event design from stage 1, and changes only the sensors and the model.
 
-## Boards
+## Boards used
 
-### Track 1: microcontroller node — ESP32-C6
+This case uses the shared boards without changes.
 
-- A RISC-V core supported by Espressif's official Rust tools (`esp-hal`), with Embassy for async firmware without an operating system.
-- Wi-Fi, BLE and IEEE 802.15.4 on one chip, so the same board can test a wired serial link to a computer, a BLE link to a gateway and a Wi-Fi link to a peer.
-- A hardware pulse counter for turbine flow sensors and an ADC for analog pressure sensors, so both stage 1 sensors connect directly.
-- Development boards are cheap and widely available.
-
-The first milestone is unchanged from the README: the board completes the three RFC-0001 exchanges with DORAN's Python implementation over a serial link. Sensor reading and events follow.
-
-### Track 2: inference engine — iCE40 UltraPlus, with KV260 for larger experiments
-
-- **iCE40 UltraPlus (UP5K)** is the main target. It is a small, low-power FPGA with DSP blocks and on-chip RAM, which is enough for a small time-series classifier over pressure and flow windows. An open-source toolchain (Yosys and nextpnr) builds it, which fits the Python-based HDL tools under consideration.
-- **AMD Kria KV260** is used only when a model does not fit the iCE40, for example to compare model sizes or to test a larger engine before shrinking it.
-
-The engine's first job is to classify a window of readings from one node into normal, leak, burst, demand change or sensor fault. Comparing upstream and downstream nodes happens above the engine, in the capability adapter or on the gateway.
+- **ESP32-C6:** the pulse counter reads the turbine flow sensor, and the ADC reads the analog pressure sensor, so both stage 1 sensors connect directly.
+- **iCE40 UltraPlus:** the engine's first job is to classify a window of readings from one node into normal, leak, burst, demand change or sensor fault. Comparing upstream and downstream nodes happens above the engine, in the capability adapter or on the gateway.
 
 ## Sensors
 
@@ -85,7 +74,7 @@ A sloped open channel, such as a half pipe or a gutter, fed by the same pump. An
 
 ## Out of scope for now
 
-- **Field deployment.** Real pipes sit in manholes and underground chambers with no power and no Wi-Fi coverage. Field nodes would need a long-range low-power radio such as LoRa or NB-IoT, which the ESP32-C6 does not include. This matches the gateway form in [edge-node-forms.md](edge-node-forms.md) and is planned after the bench rig works.
+- **Field deployment.** Real pipes sit in manholes and underground chambers with no power and no Wi-Fi coverage. Field nodes would need a long-range low-power radio such as LoRa or NB-IoT, which the ESP32-C6 does not include. This matches the gateway form in [edge-node-forms.md](../../edge-node-forms.md) and is planned after the bench rig works.
 - **Hazardous environments.** Sewers contain flammable and toxic gases, so field hardware would need explosion-proof design and confined-space procedures. The bench rig uses clean water only.
 - **Connection to real networks.** Any test on real supply or sewer pipes needs a utility or local government as a partner.
 
