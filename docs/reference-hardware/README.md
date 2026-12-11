@@ -10,7 +10,9 @@ This folder records the boards Saegim builds against and the sample applications
 docs/reference-hardware/
 ├── README.md                          boards shared by every case, and the list of cases
 └── case-<number>-<name>/
-    └── README.md                      sample, sensors, bench rig, scope
+    ├── README.md                      sample, sensors, bench rig, scope
+    ├── rev0-parts.md                  development-board build and its checks
+    └── rev1-<board>-requirements.md   requirements for each custom board
 ```
 
 A case folder can later hold wiring diagrams, a parts list and test results for that case. Case numbers start at 101 and only increase, so links to a case stay valid.
@@ -47,3 +49,24 @@ A new case should state:
 - what is out of scope until the bench rig works.
 
 A case that needs a board not listed here adds it to this file in the same pull request.
+
+## Designing circuit boards
+
+Cases start on development boards and move to a custom board once the circuit is proven.
+
+- **Rev 0** uses off-the-shelf development boards and sensor modules on a breadboard or with jumper wires. It proves the sensors, the wiring and the firmware before any board is ordered. Parts are chosen so the same sensors carry over to Rev 1.
+- **Rev 1 and later** are custom boards designed in [KiCad](https://www.kicad.org/). A custom board carries a certified radio module rather than a bare chip, so the first boards need no antenna or radio design.
+
+### Files and fabrication
+
+- KiCad projects live under `hardware/<case>/<board>/`, for example `hardware/case-101-water-pipe-example/node-carrier/`. KiCad files are text, so changes are reviewed in pull requests like code.
+- Every part placed by the assembler carries its manufacturer part number and, where available, an LCSC part number in the schematic fields. This lets the board be assembled by JLCPCB or by any other service that accepts a parts list.
+- Fabrication outputs, such as Gerber files, the parts list and the placement file, are generated for each order and attached to a release. They are not committed.
+- Each board revision has a bring-up checklist in its case folder, and the results are recorded before the next revision is ordered.
+
+### Design rules for first boards
+
+- Prefer parts the assembler stocks as standard parts, to keep assembly cost and lead time low.
+- Add test points on power rails and on every sensor and actuator signal.
+- Add a way around likely mistakes: 0 Ω links on signals that might need rerouting, footprints that can be left unpopulated, and headers that accept a jumper wire.
+- Keep water away from the board. Sensors and actuators connect through locking connectors on cables.

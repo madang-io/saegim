@@ -47,6 +47,7 @@ type(scope): summary
 | `adapter` | Code that answers DORAN tasks by calling an inference engine |
 | `engine` | Inference engines and their models |
 | `hdl` | Hardware description, simulation and FPGA builds |
+| `pcb` | Schematics, circuit board layouts and fabrication settings |
 | `docs` | Design notes and guides |
 
 Start the summary with an imperative verb, as in `feat(transport): add a UART transport`. Mark a change that breaks compatibility for users of the library with `!` before the colon and a `BREAKING CHANGE:` footer that explains what they must change.

@@ -1,6 +1,19 @@
-# Saegim (새김)
+<p align="center">
+  <img src=".github/assets/saegim_github_140x140.png" width="140" alt="Saegim logo">
+</p>
 
-Saegim is an open-source edge AI hardware library for [DORAN](https://github.com/madang-io/doran) nodes. It provides the parts a small device needs to sit next to a sensor, turn what the sensor captures into metadata a peer can use, and exchange that metadata with other nodes over DORAN.
+<h1 align="center">Saegim (새김)</h1>
+
+<p align="center"><em>Edge AI at the Sensor.</em></p>
+
+<p align="center">Saegim is an open-source edge AI hardware library for <a href="https://github.com/madang-io/doran">DORAN</a> nodes.</p>
+
+<p align="center">
+  <img src=".github/assets/madang_github_24x24.png" width="24" alt="">
+  A project by Madang (마당)
+</p>
+
+It provides the parts a small device needs to sit next to a sensor, turn what the sensor captures into metadata a peer can use, and exchange that metadata with other nodes over DORAN.
 
 The name comes from *saegim* (새김), a Korean word for engraving, as in carving a design into wood or stone. Some of what this library builds is meant to be carved into silicon.
 
