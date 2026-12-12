@@ -36,6 +36,7 @@ jobs:
           python train.py
           python quantize.py
           python size.py
+          python build_engine.py
       - name: Run the pipeline tests
         working-directory: pipelines/case-101-water-pipe-example
         run: pytest

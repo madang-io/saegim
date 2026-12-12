@@ -92,10 +92,16 @@ def count(cells, family):
 
 
 def check(name, target_path):
+    """Check a named design from DESIGNS."""
+    return measure(DESIGNS[name](), target_path, name)
+
+
+def measure(design, target_path, name="design"):
+    """Synthesize any Amaranth design for the target and compare it with the budget."""
     target = tomllib.loads(Path(target_path).read_text(encoding="utf-8"))
     family = target["family"]
     with tempfile.TemporaryDirectory() as tmp:
-        cells = synthesize(DESIGNS[name](), family, Path(tmp))
+        cells = synthesize(design, family, Path(tmp))
     used = count(cells, family)
     rows = [
         {"resource": r, "used": used.get(r, 0), "budget": b,

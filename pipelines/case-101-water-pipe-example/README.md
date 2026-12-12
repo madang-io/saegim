@@ -13,11 +13,11 @@ python3 -m venv .venv
 . .venv/bin/activate
 pip install -r pipelines/case-101-water-pipe-example/requirements.txt
 cd pipelines/case-101-water-pipe-example
-python simulate.py && python train.py && python quantize.py && python size.py
+python simulate.py && python train.py && python quantize.py && python size.py && python build_engine.py
 pytest
 ```
 
-The whole run takes a few seconds on a laptop.
+The whole run takes under a minute on a laptop, most of it simulating the engine.
 
 ## Steps
 
@@ -26,7 +26,8 @@ The whole run takes a few seconds on a laptop.
 | `simulate.py` | `config.toml` | `dataset.npz`: labeled 64-second windows of pressure and flow |
 | `train.py` | dataset | `model-float.npz` and a report with the validation accuracy and confusion matrix |
 | `quantize.py` | dataset, float model | `model-int.npz`: 8-bit weights and activations, 32-bit biases, an integer rescale between layers. Its `infer` function is the reference the hardware engine will be tested against |
-| `size.py` | integer model, target chip | `size.json`: resources, accumulator width and latency against the target. Exits with status 1 when the model does not fit |
+| `size.py` | integer model, target chip | `size.json`: a quick estimate of resources, accumulator width and latency, before any hardware is generated. Exits with status 1 when the model cannot fit |
+| `build_engine.py` | integer model, dataset, target chip | `engine.il`, `engine.v` and `engine.json`: the generated engine, checked bit for bit against `quantize.py` on validation windows, synthesized with its controller, and timed. Exits with status 1 when any check fails |
 
 ## First results
 
@@ -39,8 +40,9 @@ With the configuration as committed:
 | Accumulator | 22 bits needed in the worst case, 24 available |
 | UP5K use | 1 of 8 DSP blocks, 7 of 30 block RAMs, 48 logic cells for the datapath |
 | Latency | 2,170 cycles, 0.18 ms at 12 MHz with one MAC unit, against 100 ms allowed |
+| Generated engine | All 2,000 validation windows match the integer model, so the hardware's accuracy is the same 92.6 %. With its controller it uses 3 of 8 DSP blocks, 6 of 30 block RAMs, 304 logic cells and 150 flip-flops, and takes 2,131 cycles per window |
 
-The model fits the UP5K with a wide margin, and one multiply-accumulate unit is fast enough. This supports the choice of the iCE40 for this case.
+The model fits the UP5K with a wide margin, and one multiply-accumulate unit is fast enough. This supports the choice of the iCE40 for this case. The engine uses two more DSP blocks than the estimate, for the rescale between the layers.
 
 ### Finding: a stuck pressure sensor needs a rule, not the model
 
@@ -51,5 +53,5 @@ A stuck sensor is better caught by a simple rule in the firmware, such as a numb
 ## Limits
 
 - The data is simulated with simple physics. It checks the pipeline and the model size, not how well the model works on real pipes. Data from the Rev 0 bench rig replaces it.
-- The size estimate covers the multiply-accumulate datapath and the memories. The controller that sequences them is not built yet, so logic use is a lower bound.
+- `size.py` estimates the datapath and memories only. `build_engine.py` reports the real use, controller included, but only after synthesis: placement, routing and timing on the chip are not checked yet.
 - Leak and demand change are told apart here by their shape within one window. On a real network, comparing an upstream and a downstream node is the stronger signal, and that comparison happens above the engine.
