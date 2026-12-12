@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="466" viewBox="0 0 680 466" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
+  <title id="title">Case 101 system structure</title>
+  <desc id="desc">A water loop with a pump, upstream node A, a leak valve and downstream node B. Every node is built the same way: pressure and flow sensors, an ESP32-C6 microcontroller and an iCE40 inference engine over SPI. Each node sends DORAN events to a gateway or computer that compares the nodes. A model pipeline supplies the engine weights.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#5E5E5E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      .title { font-size: 14px; font-weight: 600; }
+      .sub { font-size: 12px; }
+      .teal rect { fill: #E1F5EE; stroke: #0F6E56; }
+      .teal .title { fill: #085041; } .teal .sub { fill: #0F6E56; }
+      .purple rect { fill: #EEEDFE; stroke: #534AB7; }
+      .purple .title { fill: #3C3489; } .purple .sub { fill: #534AB7; }
+      .gray rect { fill: #F5F5F3; stroke: #878787; }
+      .gray .title { fill: #2C2C2C; } .gray .sub { fill: #5E5E5E; }
+      .card { fill: #FAFAF8; stroke: #878787; stroke-dasharray: 4 4; }
+      .label { font-size: 12px; fill: #444444; }
+      .arr { stroke: #5E5E5E; stroke-width: 1.5; fill: none; }
+      .leader { stroke: #878787; stroke-width: 1; stroke-dasharray: 3 3; fill: none; }
+    </style>
+  </defs>
+  <rect width="680" height="466" fill="#FFFFFF"/>
+
+  <g class="teal"><rect x="40" y="40" width="130" height="56" rx="8"/>
+    <text class="title" x="105" y="62" text-anchor="middle">Pump loop</text>
+    <text class="sub" x="105" y="82" text-anchor="middle">Reservoir, pump</text></g>
+  <g class="purple"><rect x="190" y="40" width="130" height="56" rx="8"/>
+    <text class="title" x="255" y="62" text-anchor="middle">Node A</text>
+    <text class="sub" x="255" y="82" text-anchor="middle">Upstream</text></g>
+  <g class="teal"><rect x="340" y="40" width="130" height="56" rx="8"/>
+    <text class="title" x="405" y="62" text-anchor="middle">Leak valve</text>
+    <text class="sub" x="405" y="82" text-anchor="middle">Simulated leak</text></g>
+  <g class="purple"><rect x="490" y="40" width="130" height="56" rx="8"/>
+    <text class="title" x="555" y="62" text-anchor="middle">Node B</text>
+    <text class="sub" x="555" y="82" text-anchor="middle">Downstream</text></g>
+  <line class="arr" x1="170" y1="68" x2="188" y2="68" marker-end="url(#arrow)"/>
+  <line class="arr" x1="320" y1="68" x2="338" y2="68" marker-end="url(#arrow)"/>
+  <line class="arr" x1="470" y1="68" x2="488" y2="68" marker-end="url(#arrow)"/>
+  <line class="leader" x1="255" y1="96" x2="255" y2="129"/>
+  <line class="leader" x1="555" y1="96" x2="555" y2="129"/>
+
+  <rect class="card" x="60" y="150" width="570" height="170" rx="12"/>
+  <rect class="card" x="50" y="140" width="570" height="170" rx="12"/>
+  <rect class="card" x="40" y="130" width="570" height="170" rx="12"/>
+  <text class="title" x="60" y="156" fill="#2C2C2C">Node A, node B, …</text>
+  <text class="label" x="60" y="174">Every node has the same build</text>
+
+  <g class="teal"><rect x="60" y="190" width="140" height="56" rx="8"/>
+    <text class="title" x="130" y="212" text-anchor="middle">Sensors</text>
+    <text class="sub" x="130" y="232" text-anchor="middle">Pressure, flow</text></g>
+  <g class="purple"><rect x="240" y="190" width="170" height="56" rx="8"/>
+    <text class="title" x="325" y="212" text-anchor="middle">ESP32-C6</text>
+    <text class="sub" x="325" y="232" text-anchor="middle">Reads, rules, DORAN</text></g>
+  <g class="purple"><rect x="450" y="190" width="140" height="56" rx="8"/>
+    <text class="title" x="520" y="212" text-anchor="middle">iCE40 engine</text>
+    <text class="sub" x="520" y="232" text-anchor="middle">Classifies windows</text></g>
+  <line class="arr" x1="200" y1="218" x2="238" y2="218" marker-end="url(#arrow)"/>
+  <line class="arr" x1="412" y1="218" x2="448" y2="218" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text class="label" x="430" y="266" text-anchor="middle">SPI</text>
+
+  <line class="arr" x1="325" y1="246" x2="325" y2="368" marker-end="url(#arrow)"/>
+  <text class="label" x="335" y="349">DORAN events, each node</text>
+  <g class="gray"><rect x="225" y="370" width="200" height="56" rx="8"/>
+    <text class="title" x="325" y="392" text-anchor="middle">Gateway or computer</text>
+    <text class="sub" x="325" y="412" text-anchor="middle">Compares the nodes</text></g>
+
+  <g class="gray"><rect x="460" y="370" width="160" height="56" rx="8"/>
+    <text class="title" x="540" y="392" text-anchor="middle">Model pipeline</text>
+    <text class="sub" x="540" y="412" text-anchor="middle">Simulate to size</text></g>
+  <line class="arr" x1="540" y1="370" x2="540" y2="248" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text class="label" x="550" y="349">Weights</text>
+</svg>
