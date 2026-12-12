@@ -51,6 +51,6 @@ This is the first step of the configuration-driven pipeline described in the [re
 
 ## Next steps
 
-- Generate a small classifier's layers from a quantized model, built on the multiply-accumulate block.
+- Generate a small classifier's layers from a quantized model, built on the multiply-accumulate block. The first model to target is case 101's, from [its pipeline](../pipelines/case-101-water-pipe-example/README.md), whose integer `infer` function is the reference for the engine.
 - Use the DSP blocks' own accumulators, so a sum no longer costs logic cells.
 - Add placement, routing and timing checks with nextpnr.

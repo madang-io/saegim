@@ -1,0 +1,55 @@
+# Case 101 · model pipeline
+
+Simulated data, a small classifier and a size estimate for stage 1 of [case 101](../../docs/reference-hardware/case-101-water-pipe-example/README.md): one node on a pressurized supply line, measuring pressure and flow.
+
+Every step reads [`config.toml`](config.toml) and writes its results to `build/`, where the next step reads them. Nothing case-specific is hard-coded in the steps, so they can be extracted into a shared toolkit before case 102 ([why](../../docs/reference-hardware/README.md#before-case-102-extract-the-shared-toolkit)).
+
+## Run
+
+From the repository root, with Python 3.11 or later:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r pipelines/case-101-water-pipe-example/requirements.txt
+cd pipelines/case-101-water-pipe-example
+python simulate.py && python train.py && python quantize.py && python size.py
+pytest
+```
+
+The whole run takes a few seconds on a laptop.
+
+## Steps
+
+| Step | Reads | Writes |
+| --- | --- | --- |
+| `simulate.py` | `config.toml` | `dataset.npz`: labeled 64-second windows of pressure and flow |
+| `train.py` | dataset | `model-float.npz` and a report with the validation accuracy and confusion matrix |
+| `quantize.py` | dataset, float model | `model-int.npz`: 8-bit weights and activations, 32-bit biases, an integer rescale between layers. Its `infer` function is the reference the hardware engine will be tested against |
+| `size.py` | integer model, target chip | `size.json`: resources, accumulator width and latency against the target. Exits with status 1 when the model does not fit |
+
+## First results
+
+With the configuration as committed:
+
+| Measure | Result |
+| --- | --- |
+| Model | 128 inputs → 16 hidden (ReLU) → 5 classes, 2,128 multiply-accumulates per window |
+| Validation accuracy | 92.9 % in floating point, 92.6 % with integers |
+| Accumulator | 22 bits needed in the worst case, 24 available |
+| UP5K use | 1 of 8 DSP blocks, 7 of 30 block RAMs, 48 logic cells for the datapath |
+| Latency | 2,170 cycles, 0.18 ms at 12 MHz with one MAC unit, against 100 ms allowed |
+
+The model fits the UP5K with a wide margin, and one multiply-accumulate unit is fast enough. This supports the choice of the iCE40 for this case.
+
+### Finding: a stuck pressure sensor needs a rule, not the model
+
+Leaks, bursts, demand changes, flow sensor dropouts and pressure spikes are each recognized in more than 98 % of windows. A pressure sensor stuck at one value is caught in only about 5 %. A stuck sensor shows up as noise disappearing, and inputs measured as changes from the first sample barely show that. Adding per-sample differences as inputs did not help.
+
+A stuck sensor is better caught by a simple rule in the firmware, such as a number of identical readings in a row, than by a larger model. The rule costs almost nothing on the microcontroller and leaves the engine to the events that need it.
+
+## Limits
+
+- The data is simulated with simple physics. It checks the pipeline and the model size, not how well the model works on real pipes. Data from the Rev 0 bench rig replaces it.
+- The size estimate covers the multiply-accumulate datapath and the memories. The controller that sequences them is not built yet, so logic use is a lower bound.
+- Leak and demand change are told apart here by their shape within one window. On a real network, comparing an upstream and a downstream node is the stronger signal, and that comparison happens above the engine.

@@ -55,7 +55,7 @@ This case uses the shared boards without changes.
 | 2 | Level | Waterproof ultrasonic distance sensor | Mounted above the channel. Sensitive to foam and condensation |
 | 2 | Velocity | To be decided | Doppler ultrasonic and radar surface velocity sensors are candidates. On the bench, the pump's turbine sensor gives a reference flow |
 
-Exact part numbers are recorded with the first board support code, once they are tested. [Rev 0 parts list](rev0-parts.md) · [Rev 1 node carrier requirements](rev1-carrier-requirements.md)
+Exact part numbers are recorded with the first board support code, once they are tested. [Model pipeline](../../../pipelines/case-101-water-pipe-example/README.md) · [Rev 0 parts list](rev0-parts.md) · [Rev 1 node carrier requirements](rev1-carrier-requirements.md)
 
 ## Bench rig
 

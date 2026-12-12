@@ -1,0 +1,41 @@
+name: pipelines
+
+on:
+  pull_request:
+    paths:
+      - "pipelines/**"
+      - "hdl/**"
+      - ".github/workflows/pipelines.yml"
+  push:
+    branches: [develop, main]
+    paths:
+      - "pipelines/**"
+      - "hdl/**"
+      - ".github/workflows/pipelines.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  case-101:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned tools
+        run: pip install -r pipelines/case-101-water-pipe-example/requirements.txt
+      - name: Run the pipeline and check the model still fits
+        working-directory: pipelines/case-101-water-pipe-example
+        run: |
+          python simulate.py
+          python train.py
+          python quantize.py
+          python size.py
+      - name: Run the pipeline tests
+        working-directory: pipelines/case-101-water-pipe-example
+        run: pytest

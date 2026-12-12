@@ -25,8 +25,11 @@ from amaranth.back import rtlil
 
 from .mac import MAC
 
+# The multiply-accumulate shape that engines are sized against.
+MAC_SHAPE = {"width": 8, "acc_width": 24}
+
 DESIGNS = {
-    "mac": lambda: MAC(width=8, acc_width=24),
+    "mac": lambda: MAC(**MAC_SHAPE),
 }
 
 # Yosys cell types counted toward each budget entry, per family.
@@ -49,7 +52,10 @@ def yosys_command():
     """Use $YOSYS if set, otherwise the pinned YoWASP build."""
     if os.environ.get("YOSYS"):
         return [os.environ["YOSYS"]]
-    found = shutil.which("yowasp-yosys")
+    # Look beside the running interpreter too, so an unactivated virtual
+    # environment still finds the pinned build.
+    found = shutil.which("yowasp-yosys") or shutil.which(
+        "yowasp-yosys", path=str(Path(sys.executable).parent))
     if not found:
         sys.exit("Yosys not found: install the package with pip or set $YOSYS")
     return [found]
