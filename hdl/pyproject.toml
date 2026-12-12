@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "saegim-hdl"
+version = "0.0.0"
+description = "Hardware blocks for Saegim's inference engines"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+# Amaranth changes between releases before 1.0, so every tool is pinned to an
+# exact version. Upgrade them together in one pull request (docs/hdl-toolchain.md).
+dependencies = [
+    "amaranth==0.5.10",
+    "yowasp-yosys==0.71.0.0.post1285",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+]
+
+[tool.setuptools]
+packages = ["saegim_hdl"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# A component whose constructor rejects its arguments is never elaborated.
+filterwarnings = ["ignore::amaranth.hdl.UnusedElaboratable"]
