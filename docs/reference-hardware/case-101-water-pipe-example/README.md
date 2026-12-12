@@ -28,7 +28,7 @@ Water networks are usually monitored with fixed thresholds, such as an alarm whe
 - **It decides at the node and sends only events.** Instead of streaming raw readings, a node sends events such as a suspected leak. This saves radio time and battery in places like manholes, and the node keeps judging while its connection is down.
 - **It adapts by retraining, not by rewriting rules.** For a new site, the pipeline retrains on that site's data and checks again that the model fits the chip and runs in time, so nobody has to retune thresholds by hand.
 
-Thresholds and rules still have a place. A stuck sensor is better caught by a rule than by the model, so each node combines both. A model also needs real data, which the Rev 0 bench rig will provide, and its decisions are harder to explain than a threshold's, so its events should carry the readings that led to them.
+Thresholds and rules still have a place. A stuck sensor is better caught by a rule than by the model, so each node combines both. A model also needs real data, which the Rev 0 bench rig will provide, and its decisions are harder to explain than a threshold's, so its events should carry the readings that led to them, as proposed in [Events](events.md).
 
 ## Staged plan
 
@@ -72,7 +72,7 @@ This case uses the shared boards without changes.
 | 2 | Level | Waterproof ultrasonic distance sensor | Mounted above the channel. Sensitive to foam and condensation |
 | 2 | Velocity | To be decided | Doppler ultrasonic and radar surface velocity sensors are candidates. On the bench, the pump's turbine sensor gives a reference flow |
 
-Exact part numbers are recorded with the first board support code, once they are tested. [Model pipeline](../../../pipelines/case-101-water-pipe-example/README.md) · [Rev 0 parts list](rev0-parts.md) · [Rev 1 node carrier requirements](rev1-carrier-requirements.md)
+Exact part numbers are recorded with the first board support code, once they are tested. [Model pipeline](../../../pipelines/case-101-water-pipe-example/README.md) · [Events](events.md) · [Rev 0 parts list](rev0-parts.md) · [Rev 1 node carrier requirements](rev1-carrier-requirements.md)
 
 ## Bench rig
 
