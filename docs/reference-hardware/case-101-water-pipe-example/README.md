@@ -15,26 +15,7 @@ A pipe network is a good first sample for an edge AI library that uses DORAN.
 
 ## System structure
 
-```mermaid
-flowchart TB
-    subgraph rig["Bench rig"]
-        direction LR
-        pump["Pump loop<br/>reservoir and pump"] --> a["Node A<br/>upstream"]
-        a --> valve["Leak valve<br/>simulated leak"]
-        valve --> b["Node B<br/>downstream"]
-    end
-
-    subgraph every["Inside every node: node A, node B, …"]
-        direction LR
-        sensors["Sensors<br/>pressure and flow"] --> mcu["ESP32-C6<br/>reads, rules, DORAN"]
-        mcu <-->|SPI| engine["iCE40 engine<br/>classifies windows"]
-    end
-
-    a -.- every
-    b -.- every
-    mcu -->|"DORAN events from each node"| gateway["Gateway or computer<br/>compares the nodes"]
-    pipeline["Model pipeline<br/>simulate, train, quantize, size"] -.->|weights| engine
-```
+![Case 101 system structure: a pump loop with node A upstream, a leak valve and node B downstream; every node has sensors, an ESP32-C6 and an iCE40 engine; nodes send DORAN events to a gateway that compares them, and a model pipeline supplies the engine weights](system-structure.svg)
 
 Every node is built the same way. Its microcontroller reads the sensors, applies simple rules such as catching a sensor stuck at one value, passes each window of readings to the engine, and sends the engine's verdict as a DORAN event. Deciding where a leak is happens above the nodes: the gateway compares what node A and node B report. The engine's weights come from the [model pipeline](../../../pipelines/case-101-water-pipe-example/README.md), which also checks that the model fits the chip.
 
