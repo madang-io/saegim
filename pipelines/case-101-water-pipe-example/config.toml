@@ -39,3 +39,4 @@ target = "../../hdl/targets/ice40-up5k.toml"
 mac_units = 1
 clock_hz = 12_000_000
 max_latency_share = 0.1      # inference must take under 10 % of one sample period
+verify_windows = 100         # validation windows simulated bit for bit against quantize.py

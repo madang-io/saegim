@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+import build_engine
 import quantize
 import simulate
 import size
@@ -19,6 +20,7 @@ def small_config(tmp_path):
     config["simulation"]["windows_per_class"] = 80
     config["model"]["epochs"] = 5
     config["quantization"]["calibration_windows"] = 100
+    config["engine"]["verify_windows"] = 10
     config["engine"]["target"] = str((HERE / config["engine"]["target"]).resolve())
     lines = []
     for key, value in config.items():
@@ -38,6 +40,7 @@ def test_steps_hand_on_their_files(small_config):
     train.main(small_config)
     quantize.main(small_config)
     assert size.main(small_config) == 0
+    assert build_engine.main(small_config) == 0
 
     config = load_config(small_config)
     data = np.load(build_path(config, "dataset.npz"))
@@ -46,6 +49,10 @@ def test_steps_hand_on_their_files(small_config):
     report = read_json(build_path(config, "size.json"))
     assert report["layers"] == [[128, 16], [16, 5]]
     assert report["checks"]["accumulator_wide_enough"]
+    engine = read_json(build_path(config, "engine.json"))
+    assert engine["mismatches"] == 0
+    assert engine["measured_cycles"] == [engine["cycles_per_window"]]
+    assert (build_path(config, "engine.v")).stat().st_size > 0
 
 
 def test_simulation_is_reproducible(small_config):
