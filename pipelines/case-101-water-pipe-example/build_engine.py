@@ -4,7 +4,8 @@
 
 Builds the two-layer engine from saegim_hdl with the model's weights, then:
 
-- simulates validation windows and requires every result to match quantize.py,
+- simulates validation windows and requires every predicted class to match
+  quantize.py,
 - synthesizes the whole engine, controller included, against the target chip,
 - checks the clock cycles per window against the latency allowed.
 

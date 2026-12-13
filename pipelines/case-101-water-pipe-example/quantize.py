@@ -6,7 +6,7 @@ Weights and activations become signed 8-bit integers with one scale per tensor.
 Biases become 32-bit integers in the accumulator's units. Between the layers,
 the 32-bit sums are rescaled with an integer multiply and a right shift, so the
 hardware needs no floating point. `infer` below is the reference the hardware
-engine will be tested against, bit for bit.
+engine's predicted class is checked against.
 """
 
 import numpy as np

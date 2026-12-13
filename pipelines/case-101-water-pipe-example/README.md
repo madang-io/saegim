@@ -27,7 +27,7 @@ The whole run takes under a minute on a laptop, most of it simulating the engine
 | `train.py` | dataset | `model-float.npz` and a report with the validation accuracy and confusion matrix |
 | `quantize.py` | dataset, float model | `model-int.npz`: 8-bit weights and activations, 32-bit biases, an integer rescale between layers. Its `infer` function is the reference the hardware engine will be tested against |
 | `size.py` | integer model, target chip | `size.json`: a quick estimate of resources, accumulator width and latency, before any hardware is generated. Exits with status 1 when the model cannot fit |
-| `build_engine.py` | integer model, dataset, target chip | `engine.il`, `engine.v` and `engine.json`: the generated engine, checked bit for bit against `quantize.py` on validation windows, synthesized with its controller, and timed. Exits with status 1 when any check fails |
+| `build_engine.py` | integer model, dataset, target chip | `engine.il`, `engine.v` and `engine.json`: the generated engine, simulated at the register-transfer level on validation windows with its predicted class checked against `quantize.py`, synthesized with its controller, and timed. Exits with status 1 when any check fails |
 
 ## First results
 
@@ -39,8 +39,8 @@ With the configuration as committed:
 | Validation accuracy | 92.9 % in floating point, 92.6 % with integers |
 | Accumulator | 22 bits needed in the worst case, 24 available |
 | UP5K use | 1 of 8 DSP blocks, 7 of 30 block RAMs, 48 logic cells for the datapath |
-| Latency | 2,170 cycles, 0.18 ms at 12 MHz with one MAC unit, against 100 ms allowed |
-| Generated engine | All 2,000 validation windows match the integer model, so the hardware's accuracy is the same 92.6 %. With its controller it uses 3 of 8 DSP blocks, 6 of 30 block RAMs, 304 logic cells and 150 flip-flops, and takes 2,131 cycles per window |
+| Latency | 2,170 cycles with one MAC unit, estimated at 0.18 ms for a 12 MHz clock, against 100 ms allowed. This is a cycle-count estimate, not latency measured on a chip |
+| Generated engine | In a full run over all 2,000 synthetic validation windows, reported in #14, the simulated engine predicted the same class as the integer model for every window, so its accuracy on those windows is the same 92.6 %. The simulation compares the final predicted class, not intermediate values. By default, and in CI, the pipeline checks the first 100 windows (`verify_windows` in `config.toml`). With its controller the engine uses 3 of 8 DSP blocks, 6 of 30 block RAMs, 304 logic cells and 150 flip-flops, and takes 2,131 cycles per window in simulation |
 
 The model fits the UP5K with a wide margin, and one multiply-accumulate unit is fast enough. This supports the choice of the iCE40 for this case. The engine uses two more DSP blocks than the estimate, for the rescale between the layers.
 
