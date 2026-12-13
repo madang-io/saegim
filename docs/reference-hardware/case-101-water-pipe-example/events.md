@@ -39,14 +39,14 @@ The state report that follows at once:
 ```json
 {"type": "event.notify", "subscriptionId": "s-01", "eventId": "1", "event": "node.state",
  "data": {"node": "a", "verdict": "normal", "observedAt": "2026-12-12T05:10:00Z",
-          "pressureBar": 2.41, "flowLpm": 3.86}}
+          "pressureBar": 2.41, "flowLpm": 3.86, "quality": "good"}}
 ```
 
 A suspected leak:
 
 ```json
 {"type": "event.notify", "subscriptionId": "s-01", "eventId": "2", "event": "pipe.leak_suspected",
- "data": {"node": "a", "decidedBy": "model",
+ "data": {"node": "a", "decidedBy": "model", "quality": "good",
           "window": {"end": "2026-12-12T05:12:08Z", "seconds": 64},
           "evidence": {"pressureBar": {"start": 2.41, "end": 2.33},
                        "flowLpm": {"start": 3.86, "end": 4.42}}}}
@@ -56,7 +56,8 @@ A stuck pressure sensor, caught by a firmware rule:
 
 ```json
 {"type": "event.notify", "subscriptionId": "s-01", "eventId": "3", "event": "sensor.fault",
- "data": {"node": "b", "decidedBy": "rule", "sensor": "pressure", "fault": "stuck",
+ "data": {"node": "b", "decidedBy": "rule", "sensor": "pressure",
+          "quality": "bad", "qualityReason": "stuck",
           "window": {"end": "2026-12-12T05:13:12Z", "seconds": 64},
           "evidence": {"pressureBar": {"start": 2.37, "end": 2.37}, "identicalReadings": 41}}}
 ```
@@ -75,20 +76,73 @@ A leak located by the gateway, comparing two nodes:
 | Field | Meaning |
 | --- | --- |
 | `node` | The node's name within its site, needed when a gateway reports for several nodes (#12, question 6) |
-| `decidedBy` | `model`, `rule` or `comparison`, so a receiver knows how much to trust the verdict and how to explain it |
+| `decidedBy` | `model`, `rule` or `comparison`: how a verdict was reached. This is separate from the origin of the readings, which says who vouches for them |
 | `window` | The end of the window the verdict is about, and its length in seconds |
 | `observedAt` | The time of a single reading, in `node.state` |
+| `quality`, `qualityReason` | How far the readings can be trusted, sent with every reading. See [Origin and quality of readings](#origin-and-quality-of-readings) |
 | `evidence` | The readings behind the verdict, as start and end of the window, or the values compared. A model's verdict is harder to explain than a threshold's, so every event carries what led to it |
 | Units | In the field name: `pressureBar`, `flowLpm`. See [Questions for DORAN](#questions-for-doran) |
 | Pressure reference | Case 101 reports gauge pressure, relative to the atmosphere. A unit alone does not say this, so the node's capability description states the reference next to the unit, as discussed in [DORAN #26](https://github.com/madang-io/doran/issues/26). A requester that needs a specific reference does not use a reading whose reference is missing or different |
 
 Times are UTC in RFC 3339 form when the node's clock has been set, for example by its gateway. A node that has not set its clock reports `uptimeMs`, the milliseconds since it started, instead of a time, and the gateway converts it.
 
+## Origin and quality of readings
+
+A requester decides whether a reading is usable, not the node or the gateway that sends it. To decide without asking again, it needs two things for every reading: who vouches for it, and whether the sensor considered it sound. The first rarely changes, so a node states it once in its capability description. The second can change from one reading to the next, so it travels with every reading.
+
+| Sent | What | Case 101 |
+| --- | --- | --- |
+| Once, in the capability description | Origin, unit and pressure reference | `node-measured`, `bar`, gauge |
+| With every reading | Observation time, quality and its reason | `observedAt` or `window`, `quality`, `qualityReason` |
+
+Asking for origin only when needed would cost a round trip, could pair a reading with the origin of a later one, and leaves a requester that forgets to ask with readings it cannot use. Sending everything with every reading repeats the same facts on a constrained link.
+
+### Quality, with every reading
+
+| Value | Meaning | Case 101 example |
+| --- | --- | --- |
+| `good` | A sound measurement | Routine pressure and flow readings |
+| `uncertain` | Measured, but doubtful | Sensor warming up, near the end of its range, just after the pump starts |
+| `bad` | Must not be used | Sensor stuck, wire disconnected, value out of range |
+
+`uncertain` and `bad` carry a `qualityReason`, such as `stuck`, `disconnected`, `outOfRange` or `warmingUp`. A requester can then set its own policy, for example to ignore `bad` readings and to keep `uncertain` ones out of alarm decisions. The three levels follow common practice in industrial protocols such as OPC UA.
+
+### Origin, once per capability
+
+| Value | Meaning | Case 101 example |
+| --- | --- | --- |
+| `node-measured` | Measured by the answering node with its own sensors, and the node is authenticated | Node A, an ESP32-C6 reading the sensors wired to it |
+| `gateway-reported` | Relayed by a gateway; the sensor is not authenticated on its own | A simple BLE sensor behind the gateway |
+| `sensor-verified` | The sensor is authenticated on its own, so its readings are attributable to it even through a gateway | A sensor that signs its readings, as a later extension |
+| `derived` | Computed or decided rather than measured | `section.leak`, from the gateway comparing nodes A and B |
+
+The values follow DORAN #28: readings from a downstream sensor that is not authenticated on its own count as gateway-reported. Signing each reading is too heavy for small sensors to require, so `sensor-verified` belongs in an extension that capable devices advertise (#27).
+
+An illustration of the description for `pipe.read`. The description format itself is still open in #26:
+
+```json
+{"capability": "pipe.read", "origin": "node-measured",
+ "readings": {"pressureBar": {"unit": "bar", "reference": "gauge"},
+              "flowLpm": {"unit": "L/min"}}}
+```
+
+### The five polling cases from DORAN #26
+
+| Case in #26 | Origin | Time | Quality | Usable as a current reading |
+| --- | --- | --- | --- | --- |
+| 1. Fresh and valid, from an authenticated gateway | `gateway-reported` | Recent | `good` | Yes, as gateway-reported; not where independent provenance is required |
+| 2. The same reading with verified sensor provenance | `sensor-verified` | Recent | `good` | Yes, if other checks pass |
+| 3. Verified and valid, but stale | `sensor-verified` | Old | `good` | No, only as the last known value |
+| 4. Verified and fresh, but invalid | `sensor-verified` | Recent | `bad` | No |
+| 5. Verified and valid, but no observation time | `sensor-verified` | Missing | `good` | No |
+
+Missing or unusable data is never read as zero flow.
+
 ## Rate and size
 
 - A node sends at most one event per window, so at most one every 64 seconds, plus `node.state` once per subscription. A burst followed by a return to normal is two events.
 - A verdict must hold for one window to be reported. A single noisy window does not toggle `pipe.normal` and back.
-- Each example above is under 300 bytes without the spacing, small enough for the microcontroller to build in a fixed buffer. How many packets a message takes depends on the transport binding, which is not decided yet.
+- Each example above is under 320 bytes without the spacing, small enough for the microcontroller to build in a fixed buffer. How many packets a message takes depends on the transport binding, which is not decided yet.
 
 ## Polling, for requesters that do not subscribe
 
@@ -98,7 +152,7 @@ A node also offers a capability that returns the current verdict and readings on
 {"type": "task.request", "requestId": "t-09", "capability": "pipe.read", "input": {}}
 {"type": "task.response", "requestId": "t-09", "status": "succeeded",
  "result": {"node": "a", "verdict": "normal", "observedAt": "2026-12-12T05:20:00Z",
-            "pressureBar": 2.40, "flowLpm": 3.85}}
+            "pressureBar": 2.40, "flowLpm": 3.85, "quality": "good"}}
 ```
 
 ## Questions for DORAN
@@ -110,3 +164,4 @@ These come from case 101 and are offered as input to #12 and #26.
 3. **Event order (#12, question 2).** This draft makes `eventId` an increasing number within a subscription, so a subscriber can see a gap. Should DORAN require that, or leave `eventId` opaque?
 4. **Time (#12, question 3).** Is the fallback of `uptimeMs` for a node without a set clock acceptable, or should DORAN define one way to report time?
 5. **Sensors behind a gateway (#12, question 6).** This draft identifies them with a `node` field inside `data`. Should DORAN standardize that field, so every gateway uses the same name?
+6. **Quality and origin vocabularies (#26 and #28).** This draft uses three quality levels and four origin values. Should DORAN define these vocabularies, so requesters can apply one policy to readings from any node?
