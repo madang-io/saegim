@@ -88,12 +88,14 @@ Times are UTC in RFC 3339 form when the node's clock has been set, for example b
 
 ## Origin and quality of readings
 
-A requester decides whether a reading is usable, not the node or the gateway that sends it. To decide without asking again, it needs two things for every reading: who vouches for it, and whether the sensor considered it sound. The first rarely changes, so a node states it once in its capability description. The second can change from one reading to the next, so it travels with every reading.
+A requester decides whether a reading is usable, not the node or the gateway that sends it. To decide without asking again, it needs two things for every reading: who vouches for it, and whether the sensor considered it sound. For most readings the first does not change, so a node states it once in its capability description and repeats it in a reading only when it differs. The second can change from one reading to the next, so it travels with every reading.
 
 | Sent | What | Case 101 |
 | --- | --- | --- |
-| Once, in the capability description | Origin, unit and pressure reference | `node-measured`, `bar`, gauge |
+| Once, in the capability description | Default origin, unit and pressure reference | `node-measured`, `bar`, gauge |
 | With every reading | Observation time, quality and its reason | `observedAt` or `window`, `quality`, `qualityReason` |
+| With a reading, only when it differs from the default | Origin of the affected values | `"origin": {"flowLpm": "gateway-reported"}` |
+| Not sent; a later capability on request | Why the origin differs, which sensor stood in, evidence behind a verification | To be designed |
 
 Asking for origin only when needed would cost a round trip, could pair a reading with the origin of a later one, and leaves a requester that forgets to ask with readings it cannot use. Sending everything with every reading repeats the same facts on a constrained link.
 
@@ -107,7 +109,7 @@ Asking for origin only when needed would cost a round trip, could pair a reading
 
 `uncertain` and `bad` carry a `qualityReason`, such as `stuck`, `disconnected`, `outOfRange` or `warmingUp`. A requester can then set its own policy, for example to ignore `bad` readings and to keep `uncertain` ones out of alarm decisions. The three levels follow common practice in industrial protocols such as OPC UA.
 
-### Origin, once per capability
+### Origin, by default once per capability
 
 | Value | Meaning | Case 101 example |
 | --- | --- | --- |
@@ -125,6 +127,31 @@ An illustration of the description for `pipe.read`. The description format itsel
  "readings": {"pressureBar": {"unit": "bar", "reference": "gauge"},
               "flowLpm": {"unit": "L/min"}}}
 ```
+
+### When the origin of a value changes
+
+Some sources do not have a fixed origin. A gateway may fall back to relaying a reading it could not verify, and a node may estimate a value while its sensor is faulty. A reading from such a source carries `origin` for each value whose origin differs from the default in the description. A requester reads the description first and lets `origin` in a reading override it.
+
+The core message stays this small on purpose. Fallback conditions vary too much between devices to standardize now, so the reason for a fallback and the evidence behind a verification are left to a later capability that a requester can call on request.
+
+Two fresh, `good` readings of the same value from sensor B behind the gateway, whose description gives `sensor-verified` as the default. The first is verified; the second is a gateway-only fallback:
+
+```json
+{"node": "b", "observedAt": "2026-12-13T05:20:00Z", "flowLpm": 3.86, "quality": "good"}
+{"node": "b", "observedAt": "2026-12-13T05:20:00Z", "flowLpm": 3.86, "quality": "good",
+ "origin": {"flowLpm": "gateway-reported"}}
+```
+
+A requester that requires sensor verification accepts only the first. A requester that accepts gateway-reported readings can use both.
+
+A node that estimates flow from pressure while its flow sensor is stuck marks only the estimated value:
+
+```json
+{"node": "a", "observedAt": "2026-12-13T05:21:04Z", "pressureBar": 2.38, "flowLpm": 3.90,
+ "quality": "good", "origin": {"flowLpm": "derived"}}
+```
+
+A requester that does not accept derived flow uses the pressure and ignores the flow.
 
 ### The five polling cases from DORAN #26
 
@@ -164,4 +191,4 @@ These come from case 101 and are offered as input to #12 and #26.
 3. **Event order (#12, question 2).** This draft makes `eventId` an increasing number within a subscription, so a subscriber can see a gap. Should DORAN require that, or leave `eventId` opaque?
 4. **Time (#12, question 3).** Is the fallback of `uptimeMs` for a node without a set clock acceptable, or should DORAN define one way to report time?
 5. **Sensors behind a gateway (#12, question 6).** This draft identifies them with a `node` field inside `data`. Should DORAN standardize that field, so every gateway uses the same name?
-6. **Quality and origin vocabularies (#26 and #28).** This draft uses three quality levels and four origin values. Should DORAN define these vocabularies, so requesters can apply one policy to readings from any node?
+6. **Quality and origin vocabularies (#26 and #28).** This draft uses three quality levels, four origin values and a per-reading override for sources whose origin changes. Once case 101 has tried them, should DORAN define these vocabularies, so requesters can apply one policy to readings from any node?
