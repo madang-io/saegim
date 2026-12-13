@@ -80,6 +80,7 @@ A leak located by the gateway, comparing two nodes:
 | `observedAt` | The time of a single reading, in `node.state` |
 | `evidence` | The readings behind the verdict, as start and end of the window, or the values compared. A model's verdict is harder to explain than a threshold's, so every event carries what led to it |
 | Units | In the field name: `pressureBar`, `flowLpm`. See [Questions for DORAN](#questions-for-doran) |
+| Pressure reference | Case 101 reports gauge pressure, relative to the atmosphere. A unit alone does not say this, so the node's capability description states the reference next to the unit, as discussed in [DORAN #26](https://github.com/madang-io/doran/issues/26). A requester that needs a specific reference does not use a reading whose reference is missing or different |
 
 Times are UTC in RFC 3339 form when the node's clock has been set, for example by its gateway. A node that has not set its clock reports `uptimeMs`, the milliseconds since it started, instead of a time, and the gateway converts it.
 
@@ -87,7 +88,7 @@ Times are UTC in RFC 3339 form when the node's clock has been set, for example b
 
 - A node sends at most one event per window, so at most one every 64 seconds, plus `node.state` once per subscription. A burst followed by a return to normal is two events.
 - A verdict must hold for one window to be reported. A single noisy window does not toggle `pipe.normal` and back.
-- Each example above is under 300 bytes without the spacing. That is one line on a serial link and one or two packets over BLE, small enough for the microcontroller to build in a fixed buffer.
+- Each example above is under 300 bytes without the spacing, small enough for the microcontroller to build in a fixed buffer. How many packets a message takes depends on the transport binding, which is not decided yet.
 
 ## Polling, for requesters that do not subscribe
 
