@@ -87,7 +87,7 @@ Times are UTC in RFC 3339 form when the node's clock has been set, for example b
 
 - A node sends at most one event per window, so at most one every 64 seconds, plus `node.state` once per subscription. A burst followed by a return to normal is two events.
 - A verdict must hold for one window to be reported. A single noisy window does not toggle `pipe.normal` and back.
-- Each example above is under 300 bytes without the spacing. That is one line on a serial link and one or two packets over BLE, small enough for the microcontroller to build in a fixed buffer.
+- Each example above is under 300 bytes without the spacing, small enough for the microcontroller to build in a fixed buffer. How many packets a message takes depends on the transport binding, which is not decided yet.
 
 ## Polling, for requesters that do not subscribe
 
