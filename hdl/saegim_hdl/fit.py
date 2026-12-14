@@ -7,8 +7,9 @@ for the target family. The cell counts are compared with the target's budget
 and written as JSON, so later steps and other cases can read them. The exit
 status is 1 when any resource is over budget.
 
-Synthesis alone does not place or route the design, so the counts are close
-to, but not exactly, what fits on the chip. Timing is not checked yet.
+Synthesis alone does not place or route the design, so the counts are a lower
+bound: placed designs can use noticeably more logic cells. saegim_hdl.pnr places
+and routes a design and checks its timing.
 """
 
 import argparse

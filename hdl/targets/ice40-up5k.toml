@@ -10,3 +10,8 @@ flip_flops = 5280       # SB_DFF*
 dsp_blocks = 8          # SB_MAC16, 16 x 16 multiply-accumulate
 block_ram = 30          # SB_RAM40_4K, 4 kbit each
 single_port_ram = 4     # SB_SPRAM256KA, 256 kbit each
+
+[place_and_route]
+device = "up5k"
+package = "sg48"        # the 48-pin QFN used on common UP5K boards
+pins = 39               # user I/O pins in that package

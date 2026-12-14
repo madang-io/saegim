@@ -7,6 +7,7 @@ Builds the two-layer engine from saegim_hdl with the model's weights, then:
 - simulates validation windows and requires every predicted class to match
   quantize.py,
 - synthesizes the whole engine, controller included, against the target chip,
+- places and routes it on the chip and checks that it reaches the clock,
 - checks the clock cycles per window against the latency allowed.
 
 It writes the engine as RTLIL and Verilog for other tools, and a report. The
@@ -18,7 +19,7 @@ import sys
 
 import numpy as np
 from amaranth.back import rtlil
-from saegim_hdl import fit
+from saegim_hdl import fit, pnr
 from saegim_hdl.engine import TwoLayerEngine, cycles, simulate
 
 import quantize
@@ -57,7 +58,10 @@ def main(path=None):
     mismatches = int((results != expected).sum())
 
     engine = build(q)
-    report = fit.measure(engine, config_path(config, engine_cfg["target"]), "case 101 engine")
+    target = config_path(config, engine_cfg["target"])
+    report = fit.measure(engine, target, "case 101 engine")
+    placed = pnr.place_and_route(build(q), target, engine_cfg["clock_hz"], "case 101 engine",
+                                 seed=engine_cfg["pnr_seed"], log=build_path(config, "engine-pnr.log"))
     il, verilog = write_sources(build(q), config)
 
     per_window = cycles(engine)
@@ -66,6 +70,8 @@ def main(path=None):
     checks = {
         "matches_quantized_model": mismatches == 0,
         "resources_fit": report["fits"],
+        "places_and_routes": placed["routed"],
+        "meets_clock": placed["meets_timing"],
         "fast_enough": latency_s <= allowed_s,
     }
     write_json(build_path(config, "engine.json"), {
@@ -77,6 +83,7 @@ def main(path=None):
         "allowed_latency_ms": round(allowed_s * 1000, 1),
         "resources": report["resources"],
         "cells": report["cells"],
+        "placed": placed,
         "sources": [il.name, verilog.name],
         "checks": checks,
         "fits": all(checks.values()),
@@ -85,6 +92,13 @@ def main(path=None):
     print(f"simulated {len(chosen)} windows: {mismatches} mismatches with quantize.py")
     for row in report["resources"]:
         print(f"{row['resource']:<16} {row['used']:>6} / {row['budget']:<6}")
+    if placed["routed"]:
+        print("placed and routed, seed", placed["seed"])
+        for row in placed["resources"]:
+            print(f"{row['resource']:<16} {row['used']:>6} / {row['budget']:<6}")
+        print(f"highest clock {placed['fmax_hz'] / 1e6:.1f} MHz")
+    else:
+        print("could not place and route, see engine-pnr.log")
     print(f"{per_window} cycles, {latency_s * 1000:.3f} ms at {engine_cfg['clock_hz'] / 1e6:g} MHz")
     print(f"wrote {il.name} and {verilog.name}")
     print(f"{'passes' if all(checks.values()) else 'FAILS'}: {checks}")
