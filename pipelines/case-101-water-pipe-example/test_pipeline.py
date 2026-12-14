@@ -52,6 +52,7 @@ def test_steps_hand_on_their_files(small_config):
     engine = read_json(build_path(config, "engine.json"))
     assert engine["mismatches"] == 0
     assert engine["measured_cycles"] == [engine["cycles_per_window"]]
+    assert engine["placed"]["routed"] and engine["checks"]["meets_clock"]
     assert (build_path(config, "engine.v")).stat().st_size > 0
 
 
