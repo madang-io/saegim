@@ -13,5 +13,5 @@ single_port_ram = 4     # SB_SPRAM256KA, 256 kbit each
 
 [place_and_route]
 device = "up5k"
-package = "sg48"        # the 48-pin QFN used on common UP5K boards
+package = "sg48"        # the 48-pin QFN on the iCEBreaker used for case 101
 pins = 39               # user I/O pins in that package

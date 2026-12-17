@@ -61,7 +61,7 @@ Stage 2 reuses the microcontroller, the FPGA and the event design from stage 1, 
 This case uses the shared boards without changes.
 
 - **ESP32-C6:** the pulse counter reads the turbine flow sensor, and the ADC reads the analog pressure sensor, so both stage 1 sensors connect directly.
-- **iCE40 UltraPlus:** the engine's first job is to classify a window of readings from one node into normal, leak, burst, demand change or sensor fault. Comparing upstream and downstream nodes happens above the engine, in the capability adapter or on the gateway.
+- **iCE40 UltraPlus,** on an iCEBreaker v1.1 board in Rev 0: the engine's first job is to classify a window of readings from one node into normal, leak, burst, demand change or sensor fault. Comparing upstream and downstream nodes happens above the engine, in the capability adapter or on the gateway.
 
 ## Sensors
 
