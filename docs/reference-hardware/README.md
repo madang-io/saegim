@@ -22,6 +22,7 @@ A case folder can later hold wiring diagrams, a parts list and test results for 
 | Case | Sample | Sensors | Status |
 | --- | --- | --- | --- |
 | [101](case-101-water-pipe-example/README.md) | Flow monitoring in water supply and sewer pipes | Pressure and flow, then level and velocity | Draft |
+| 102 | Air quality monitoring | To be decided | Planned |
 
 ## Boards
 
@@ -40,6 +41,21 @@ The first milestone is unchanged from the README: the board completes the three 
 - **AMD Kria KV260** is used only when a model does not fit the iCE40, for example to compare model sizes or to test a larger engine before shrinking it.
 
 ## Adding a case
+
+### Before case 102: extract the shared toolkit
+
+Case 101 builds its tools as separate, configuration-driven steps: data generation, training, quantization, a resource check against the target chip, and later code generation for the engine and the firmware. Each step reads a case configuration file and writes files for the next step, so no case-specific values are hard-coded.
+
+Before case 102 or any other node starts, review those steps and extract what both cases share into a common toolkit, so the second case does not copy the first. The review should cover:
+
+- **Node manifest.** One file per node that describes its sensors, its DORAN capability descriptions, the protocol version and extensions it supports, its model and its target chips. Align it with DORAN's proposals for capability descriptions ([#26](https://github.com/madang-io/doran/issues/26)) and for version and extension compatibility ([#27](https://github.com/madang-io/doran/issues/27)), whatever they have become by then.
+- **Pipeline.** Which steps become commands of a shared tool, and which stay case-specific.
+- **Resource check.** Whether the budget check for each target chip covers both cases unchanged.
+- **Prior art.** What Edge Impulse, CFU Playground, ESPHome and the Matter code generator do for the same steps, so the toolkit borrows proven ideas instead of reinventing them.
+
+This review is deliberately postponed until a second case exists. Generalizing from one case tends to produce the wrong abstraction.
+
+### What a case states
 
 A new case should state:
 

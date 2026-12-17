@@ -24,7 +24,7 @@ The circuit values below are confirmed by the [Rev 0 checks](rev0-parts.md#check
 | Field wiring | Analog and pulse inputs on pluggable screw terminals, labeled with the signal type, so field instruments wire up as they would to a PLC |
 | Pump driver | Low-side logic-level MOSFET driven by PWM, switching the input voltage, so the pump must match it (12 V on the bench rig), with a flyback diode and a gate pull-down so the pump stays off during reset |
 | Valve driver | A second, identical low-side driver for the solenoid valve |
-| FPGA connector | A Pmod-compatible 12-pin header carrying SPI, one interrupt line, 3.3 V and ground, so an iCEBreaker or UPduino connects with a cable |
+| FPGA connector | A Pmod-compatible 12-pin header carrying SPI, one interrupt line, 3.3 V and ground, so the iCEBreaker used in Rev 0 connects with a cable |
 | Expansion | A header with I2C and one UART, for a later sensor or a gateway radio |
 
 ## Design for bring-up

@@ -1,6 +1,6 @@
 # Case 101 · Rev 0 parts list
 
-**Status** — Draft for discussion · **Date** 2026-12-10
+**Status** — Draft for discussion · **Date** 2026-12-17
 
 Rev 0 proves stage 1 of [case 101](README.md) on development boards before a custom board is ordered. It builds the closed water loop with two nodes, A upstream and B downstream, and checks that each node reads pressure and flow correctly.
 
@@ -10,7 +10,8 @@ Sensors, the pump and the valves are chosen so they carry over to the Rev 1 carr
 
 | Part | Example | Qty | Purpose | Carries over to Rev 1 |
 | --- | --- | --- | --- | --- |
-| Microcontroller board | Espressif ESP32-C6-DevKitC-1 | 1 | Runs the node firmware | No. Rev 1 uses the ESP32-C6-WROOM-1 module |
+| Microcontroller board | Espressif ESP32-C6-DevKitC-1-N8 | 1 | Runs the node firmware | No. Rev 1 uses the ESP32-C6-WROOM-1 module |
+| FPGA board | 1BitSquared iCEBreaker v1.1, with an iCE40 UltraPlus UP5K in the 48-pin SG48 package | 1 | Runs the inference engine. Connects to the microcontroller over SPI through a Pmod port | Yes. The Rev 1 carrier connects to it through its Pmod header |
 | Pressure transducer | Stainless water pressure sensor, G1/4 thread, 5 V supply, 0.5–4.5 V output | 1 | Line pressure | Yes |
 | Flow sensor | Hall-effect turbine sensor for 1/2" pipe, such as the YF-S201 type | 1 | Flow rate as pulses | Yes |
 | Resistors | 1 % metal film, values set by the divider calculation | Set | Scale the 5 V sensor signals for the 3.3 V inputs | Values carry over |
@@ -31,6 +32,7 @@ Sensors, the pump and the valves are chosen so they carry over to the Rev 1 carr
 | Power supply | 12 V adapter, rated for the pump and valve current with margin | 1 | Pump and valve |
 | 5 V supply | 12 V to 5 V buck module | 1 | Sensor supply |
 | Measuring jug | Graduated, 1 L or more | 1 | Calibrates the flow sensors |
+| Spare microcontroller board | Espressif ESP32-C6-DevKitC-1-N8 | 1 | Replaces a damaged board, or runs a gateway on the bench |
 
 ## Industrial interface check (optional)
 
@@ -43,11 +45,15 @@ These parts let Rev 0 also test the industrial signals the Rev 1 carrier must ac
 | Shunt resistor | Precision, 0.1 %, value set so 20 mA stays inside the ADC range | 2 | Converts the loop current to a voltage |
 | Loop calibrator or adjustable current source | Any 4–20 mA source | 1 | Checks the input at 4, 12 and 20 mA without plumbing |
 
-## Track 2 board
+## Choice of FPGA board
 
-| Part | Example | Qty | Purpose |
-| --- | --- | --- | --- |
-| FPGA board | iCEBreaker or UPduino v3, both with an iCE40 UltraPlus UP5K | 1 | Runs the inference engine. Connects to a node over SPI |
+Both nodes use the iCEBreaker v1.1, so they share one pin assignment, one build and one test setup.
+
+- It is built for the open toolchain that Saegim uses (Yosys, nextpnr and Amaranth, which has a board definition for it), and its on-board programmer works with the open programming tools.
+- Its three Pmod ports carry the SPI link to the microcontroller and later the Rev 1 carrier, and accept off-the-shelf Pmod modules.
+- It carries the UP5K in the SG48 package, the package the engine is placed and routed for in [the HDL target](../../../hdl/targets/ice40-up5k.toml).
+- It costs less than the Lattice iCE40 UltraPlus Breakout Board, the alternative considered. The breakout board is designed for measuring the chip's current, so one may be added later to measure the engine's power.
+- Distributor stock of the iCEBreaker runs out between production runs, so check availability before ordering more.
 
 ## Checks before Rev 1
 
